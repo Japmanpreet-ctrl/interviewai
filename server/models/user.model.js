@@ -1,22 +1,29 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
-const userSchema = new mongoose.Schema({
-    name:{
-        type:String,
-        required:true
+const userSchema = new mongoose.Schema(
+  {
+    firebaseUid: {
+      type: String,
+      unique: true,
+      sparse: true,
     },
-    email:{
-        type:String,
-        unique:true,
-        required:true
+    name: {
+      type: String,
+      required: true,
     },
-    credits:{
-        type:Number,
-        default:100
-    }
+    email: {
+      type: String,
+      unique: true,
+      required: true,
+    },
+    credits: {
+      type: Number,
+      default: 100,
+    },
+  },
+  { timestamps: true },
+);
 
-}, {timestamps:true})
+const User = mongoose.model('User', userSchema);
 
-const User = mongoose.model("User" , userSchema)
-
-export default User
+export default User;

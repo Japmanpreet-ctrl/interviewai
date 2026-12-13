@@ -1,25 +1,73 @@
-import { askAi } from "./openRouter.service.js";
+import { askAi } from './openRouter.service.js';
 
 const STOP_WORDS = new Set([
-  "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in",
-  "is", "it", "of", "on", "or", "that", "the", "to", "with", "you", "your",
-  "we", "our", "this", "will", "can", "using", "use", "have", "has", "had",
-  "than", "into", "over", "under", "through", "across", "their", "them",
-  "they", "who", "what", "when", "where", "why", "how", "years", "year",
-  "role", "job", "resume", "candidate", "experience"
+  'a',
+  'an',
+  'and',
+  'are',
+  'as',
+  'at',
+  'be',
+  'by',
+  'for',
+  'from',
+  'in',
+  'is',
+  'it',
+  'of',
+  'on',
+  'or',
+  'that',
+  'the',
+  'to',
+  'with',
+  'you',
+  'your',
+  'we',
+  'our',
+  'this',
+  'will',
+  'can',
+  'using',
+  'use',
+  'have',
+  'has',
+  'had',
+  'than',
+  'into',
+  'over',
+  'under',
+  'through',
+  'across',
+  'their',
+  'them',
+  'they',
+  'who',
+  'what',
+  'when',
+  'where',
+  'why',
+  'how',
+  'years',
+  'year',
+  'role',
+  'job',
+  'resume',
+  'candidate',
+  'experience',
 ]);
 
 const clampScore = (value) => Math.max(0, Math.min(100, Math.round(value || 0)));
 
-const extractFirstJsonValue = (value = "") => {
-  const startIndex = value.search(/[\[{]/);
+const extractFirstJsonValue = (value = '') => {
+  const startIndex = value.search(/[\x5b{]/);
 
   if (startIndex === -1) {
     return value;
   }
 
   const opening = value[startIndex];
-  const closing = opening === "{" ? "}" : "]";
+  const closing = opening === '{' ? '}' : ']';
   let depth = 0;
   let inString = false;
   let escaped = false;
@@ -33,7 +81,7 @@ const extractFirstJsonValue = (value = "") => {
         continue;
       }
 
-      if (char === "\\") {
+      if (char === '\\') {
         escaped = true;
         continue;
       }
@@ -67,58 +115,65 @@ const extractFirstJsonValue = (value = "") => {
 };
 
 const safeJsonParse = (value) => {
-  const trimmed = value?.trim?.() || "";
-  const withoutFences = trimmed.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/, "").trim();
+  const trimmed = value?.trim?.() || '';
+  const withoutFences = trimmed
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
   return JSON.parse(extractFirstJsonValue(withoutFences));
 };
 
-const normalizeText = (value = "") =>
+const normalizeText = (value = '') =>
   value
     .toLowerCase()
-    .replace(/[^a-z0-9+#.\s/-]/g, " ")
-    .replace(/\s+/g, " ")
+    .replace(/[^a-z0-9+#.\s/-]/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 
-const tokenize = (value = "") =>
+const tokenize = (value = '') =>
   normalizeText(value)
-    .split(" ")
+    .split(' ')
     .map((item) => item.trim())
     .filter((item) => item.length > 2 && !STOP_WORDS.has(item));
 
 const unique = (items = []) => [...new Set(items.filter(Boolean))];
 
 const extractKeywords = ({ targetRole, jobDescription, skills, projects, experience }) => {
-  const baseText = [
-    targetRole,
-    jobDescription,
-    experience,
-    ...(skills || []),
-    ...(projects || []),
-  ]
+  const baseText = [targetRole, jobDescription, experience, ...(skills || []), ...(projects || [])]
     .filter(Boolean)
-    .join(" ");
+    .join(' ');
 
   return unique(tokenize(baseText)).slice(0, 35);
 };
 
-const computeRuleScores = ({ resumeText, skills, projects, extractedRole, experience, keywords }) => {
-  const normalizedResume = normalizeText([
-    resumeText,
-    extractedRole,
-    experience,
-    ...(skills || []),
-    ...(projects || []),
-  ].join(" "));
+const computeRuleScores = ({
+  resumeText,
+  skills,
+  projects,
+  extractedRole,
+  experience,
+  keywords,
+}) => {
+  const normalizedResume = normalizeText(
+    [resumeText, extractedRole, experience, ...(skills || []), ...(projects || [])].join(' '),
+  );
 
   const matchedKeywords = keywords.filter((keyword) => normalizedResume.includes(keyword));
   const missingKeywords = keywords.filter((keyword) => !normalizedResume.includes(keyword));
   const keywordCoverage = keywords.length ? (matchedKeywords.length / keywords.length) * 100 : 60;
 
-  const skillScore = clampScore((skills?.length ? 60 : 30) + Math.min(matchedKeywords.length, 8) * 5);
-  const projectScore = clampScore((projects?.length ? 55 : 25) + Math.min(projects?.length || 0, 4) * 8);
+  const skillScore = clampScore(
+    (skills?.length ? 60 : 30) + Math.min(matchedKeywords.length, 8) * 5,
+  );
+  const projectScore = clampScore(
+    (projects?.length ? 55 : 25) + Math.min(projects?.length || 0, 4) * 8,
+  );
   const experienceScore = clampScore(experience ? 75 : 40);
-  const formatSignals = ["experience", "skills", "project", "education", "summary"];
-  const formatScore = clampScore(40 + formatSignals.filter((signal) => normalizedResume.includes(signal)).length * 12);
+  const formatSignals = ['experience', 'skills', 'project', 'education', 'summary'];
+  const formatScore = clampScore(
+    40 + formatSignals.filter((signal) => normalizedResume.includes(signal)).length * 12,
+  );
 
   return {
     keywordScore: clampScore(keywordCoverage),
@@ -128,10 +183,10 @@ const computeRuleScores = ({ resumeText, skills, projects, extractedRole, experi
     formatScore,
     overallScore: clampScore(
       keywordCoverage * 0.2 +
-      skillScore * 0.3 +
-      experienceScore * 0.2 +
-      projectScore * 0.2 +
-      formatScore * 0.1
+        skillScore * 0.3 +
+        experienceScore * 0.2 +
+        projectScore * 0.2 +
+        formatScore * 0.1,
     ),
     matchedKeywords: matchedKeywords.slice(0, 12),
     missingKeywords: missingKeywords.slice(0, 12),
@@ -159,7 +214,7 @@ export const analyzeAtsScore = async ({
 
   const messages = [
     {
-      role: "system",
+      role: 'system',
       content: `
 You are an ATS evaluator.
 
@@ -182,13 +237,13 @@ Rules:
 - Scores must be integers from 0 to 100.
 - Keep strengths, weaknesses, and suggestions concise.
 - Use the provided rule-based scores as the starting point.
-`
+`,
     },
     {
-      role: "user",
+      role: 'user',
       content: JSON.stringify({
         targetRole,
-        jobDescription: jobDescription || "Not provided",
+        jobDescription: jobDescription || 'Not provided',
         extractedRole,
         experience,
         skills,
@@ -196,10 +251,10 @@ Rules:
         ruleScores,
         resumeText: resumeText?.slice(0, 5000),
       }),
-    }
+    },
   ];
 
-  const aiResponse = await askAi(messages, "openai/gpt-4o-mini");
+  const aiResponse = await askAi(messages, 'openai/gpt-4o-mini');
   const parsed = safeJsonParse(aiResponse);
 
   return {
@@ -209,8 +264,12 @@ Rules:
     experienceScore: clampScore(parsed.experienceScore ?? ruleScores.experienceScore),
     projectsScore: clampScore(parsed.projectsScore ?? ruleScores.projectsScore),
     formatScore: clampScore(parsed.formatScore ?? ruleScores.formatScore),
-    matchedKeywords: unique(parsed.matchedKeywords?.length ? parsed.matchedKeywords : ruleScores.matchedKeywords).slice(0, 12),
-    missingKeywords: unique(parsed.missingKeywords?.length ? parsed.missingKeywords : ruleScores.missingKeywords).slice(0, 12),
+    matchedKeywords: unique(
+      parsed.matchedKeywords?.length ? parsed.matchedKeywords : ruleScores.matchedKeywords,
+    ).slice(0, 12),
+    missingKeywords: unique(
+      parsed.missingKeywords?.length ? parsed.missingKeywords : ruleScores.missingKeywords,
+    ).slice(0, 12),
     strengths: unique(parsed.strengths || []).slice(0, 4),
     weaknesses: unique(parsed.weaknesses || []).slice(0, 4),
     suggestions: unique(parsed.suggestions || []).slice(0, 5),

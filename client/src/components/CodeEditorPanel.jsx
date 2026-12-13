@@ -1,7 +1,7 @@
-import React from "react";
-import Editor from "@monaco-editor/react";
-import { FaCode, FaPlay, FaRegEye, FaRegEyeSlash, FaRotateLeft, FaTerminal } from "react-icons/fa6";
-import { languageOptions, quickRunSupport } from "../utils/codeTemplates";
+import React from 'react';
+import Editor from '@monaco-editor/react';
+import { FaCode, FaPlay, FaRegEye, FaRegEyeSlash, FaRotateLeft, FaTerminal } from 'react-icons/fa6';
+import { languageOptions, quickRunSupport } from '../utils/codeTemplates';
 
 function CodeEditorPanel({
   language,
@@ -28,12 +28,18 @@ function CodeEditorPanel({
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-lg font-semibold text-slate-950 dark:text-slate-50">Code Workspace</h3>
-                <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${currentRunSupport.available ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"}`}>
+                <h3 className="text-lg font-semibold text-slate-950 dark:text-slate-50">
+                  Code Workspace
+                </h3>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${currentRunSupport.available ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300'}`}
+                >
                   {currentRunSupport.label}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{currentRunSupport.description}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {currentRunSupport.description}
+              </p>
             </div>
           </div>
 
@@ -44,7 +50,7 @@ function CodeEditorPanel({
               disabled={isRunning}
               className="inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <FaPlay size={12} /> {isRunning ? "Running..." : "Quick Run"}
+              <FaPlay size={12} /> {isRunning ? 'Running...' : 'Quick Run'}
             </button>
             <button
               type="button"
@@ -58,7 +64,8 @@ function CodeEditorPanel({
               onClick={onToggleOutput}
               className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
             >
-              {showOutput ? <FaRegEyeSlash size={12} /> : <FaRegEye size={12} />} {showOutput ? "Hide Output" : "Show Output"}
+              {showOutput ? <FaRegEyeSlash size={12} /> : <FaRegEye size={12} />}{' '}
+              {showOutput ? 'Hide Output' : 'Show Output'}
             </button>
           </div>
         </div>
@@ -69,7 +76,7 @@ function CodeEditorPanel({
               key={item.value}
               type="button"
               onClick={() => onLanguageChange(item.value)}
-              className={`rounded-full border px-3 py-2 text-sm transition ${language === item.value ? "border-slate-950 bg-slate-950 font-semibold text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"}`}
+              className={`rounded-full border px-3 py-2 text-sm transition ${language === item.value ? 'border-slate-950 bg-slate-950 font-semibold text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'}`}
             >
               {item.label}
             </button>
@@ -83,14 +90,14 @@ function CodeEditorPanel({
           language={language}
           value={code}
           theme="vs-dark"
-          onChange={(value) => onCodeChange(value || "")}
+          onChange={(value) => onCodeChange(value || '')}
           options={{
             minimap: { enabled: false },
             fontSize: 15,
             fontLigatures: true,
             scrollBeyondLastLine: false,
             automaticLayout: true,
-            wordWrap: "on",
+            wordWrap: 'on',
             padding: { top: 16 },
           }}
         />
@@ -103,15 +110,18 @@ function CodeEditorPanel({
               <FaTerminal size={12} /> Output
             </div>
             <span className="text-xs text-white/45">
-              {runStatus === "success" && "Run finished successfully"}
-              {runStatus === "error" && "Run returned an error"}
-              {runStatus === "timeout" && "Run timed out"}
-              {runStatus === "unavailable" && "Quick run unavailable"}
-              {(!runStatus || runStatus === "idle") && (currentRunSupport.available ? "Local quick run enabled" : "AI review only for this language")}
+              {runStatus === 'success' && 'Run finished successfully'}
+              {runStatus === 'error' && 'Run returned an error'}
+              {runStatus === 'timeout' && 'Run timed out'}
+              {runStatus === 'unavailable' && 'Quick run unavailable'}
+              {(!runStatus || runStatus === 'idle') &&
+                (currentRunSupport.available
+                  ? 'Local quick run enabled'
+                  : 'AI review only for this language')}
             </span>
           </div>
           <pre className="whitespace-pre-wrap break-words font-mono text-sm leading-6">
-            {runOutput || "Run your code to see output here."}
+            {runOutput || 'Run your code to see output here.'}
           </pre>
         </div>
       )}

@@ -1,13 +1,10 @@
-import jwt from "jsonwebtoken"
+import jwt from 'jsonwebtoken';
 
 const genToken = async (userId) => {
-    try {
-        const token = jwt.sign({userId} , process.env.JWT_SECRET , {expiresIn:"7d"})
-return token
-    } catch (error) {
-        console.log(error)
-    }
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    throw new Error('JWT_SECRET must contain at least 32 characters.');
+  }
+  return jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '7d', algorithm: 'HS256' });
+};
 
-}
-
-export default genToken
+export default genToken;

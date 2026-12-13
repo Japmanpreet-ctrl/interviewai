@@ -1,12 +1,9 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
 const connectDb = async () => {
-    try {
-        await mongoose.connect(process.env.MONGODB_URL)
-        console.log("DataBase Connected")
-    } catch (error) {
-        console.log(`DataBase Error ${error}`)
-    }
-}
+  if (!process.env.MONGODB_URL) throw new Error('MONGODB_URL is not configured.');
+  await mongoose.connect(process.env.MONGODB_URL, { serverSelectionTimeoutMS: 10000 });
+  console.log('MongoDB connected.');
+};
 
-export default connectDb
+export default connectDb;
