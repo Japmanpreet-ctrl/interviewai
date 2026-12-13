@@ -1,13 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
-import maleVideo from "../assets/videos/male-ai.mp4";
-import femaleVideo from "../assets/videos/female-ai.mp4";
-import Timer from "./Timer";
-import { motion } from "motion/react";
-import axios from "axios";
-import { ServerUrl } from "../App";
-import { BsArrowRight } from "react-icons/bs";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision';
+import maleVideo from '../assets/videos/male-ai.mp4';
+import femaleVideo from '../assets/videos/female-ai.mp4';
+import Timer from './Timer';
+import { motion } from 'motion/react';
+import axios from 'axios';
+import { ServerUrl } from '../utils/config';
+import { BsArrowRight } from 'react-icons/bs';
+import { useNavigate } from 'react-router-dom';
 import {
   FaCode,
   FaMicrophone,
@@ -18,15 +18,15 @@ import {
   FaTriangleExclamation,
   FaUserShield,
   FaVideo,
-} from "react-icons/fa6";
-import CodeEditorPanel from "./CodeEditorPanel";
-import { getStarterCodeForQuestion, inferPreferredLanguage } from "../utils/codeTemplates";
+} from 'react-icons/fa6';
+import CodeEditorPanel from './CodeEditorPanel';
+import { getStarterCodeForQuestion, inferPreferredLanguage } from '../utils/codeTemplates';
 import {
   buildWarningMessage,
   estimateAttention,
   getAlertAppearance,
   PROCTORING_ALERTS,
-} from "../utils/proctoring";
+} from '../utils/proctoring';
 
 const DEFAULT_PROCTORING_SUMMARY = {
   warningCount: 0,
@@ -35,45 +35,46 @@ const DEFAULT_PROCTORING_SUMMARY = {
   lastEventAt: null,
 };
 
-const createId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const createId = () =>
+  globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-const getQuestionStarterCode = (question, language = "javascript") => {
+const getQuestionStarterCode = (question, language = 'javascript') => {
   return getStarterCodeForQuestion(question, language);
 };
 
 const createTechnicalState = (question) => ({
-  answer: "",
+  answer: '',
   language: inferPreferredLanguage(question),
   code: getQuestionStarterCode(question, inferPreferredLanguage(question)),
-  output: "",
-  runStatus: "idle",
+  output: '',
+  runStatus: 'idle',
   isRunning: false,
   showOutput: true,
   languageDrafts: {
-    javascript: getQuestionStarterCode(question, "javascript"),
-    python: getQuestionStarterCode(question, "python"),
-    java: getQuestionStarterCode(question, "java"),
-    cpp: getQuestionStarterCode(question, "cpp"),
+    javascript: getQuestionStarterCode(question, 'javascript'),
+    python: getQuestionStarterCode(question, 'python'),
+    java: getQuestionStarterCode(question, 'java'),
+    cpp: getQuestionStarterCode(question, 'cpp'),
   },
 });
 
-const getCompanyTagTone = (company = "") => {
+const getCompanyTagTone = (company = '') => {
   const tones = {
-    Google: "border-blue-200 bg-blue-50 text-blue-700",
-    Meta: "border-sky-200 bg-sky-50 text-sky-700",
-    Amazon: "border-orange-200 bg-orange-50 text-orange-700",
-    Microsoft: "border-cyan-200 bg-cyan-50 text-cyan-700",
-    Netflix: "border-rose-200 bg-rose-50 text-rose-700",
-    Apple: "border-slate-200 bg-slate-100 text-slate-700",
-    Uber: "border-violet-200 bg-violet-50 text-violet-700",
-    Airbnb: "border-pink-200 bg-pink-50 text-pink-700",
-    LinkedIn: "border-indigo-200 bg-indigo-50 text-indigo-700",
-    Atlassian: "border-cyan-200 bg-cyan-50 text-cyan-700",
-    Stripe: "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700",
-    Adobe: "border-red-200 bg-red-50 text-red-700",
+    Google: 'border-blue-200 bg-blue-50 text-blue-700',
+    Meta: 'border-sky-200 bg-sky-50 text-sky-700',
+    Amazon: 'border-orange-200 bg-orange-50 text-orange-700',
+    Microsoft: 'border-cyan-200 bg-cyan-50 text-cyan-700',
+    Netflix: 'border-rose-200 bg-rose-50 text-rose-700',
+    Apple: 'border-slate-200 bg-slate-100 text-slate-700',
+    Uber: 'border-violet-200 bg-violet-50 text-violet-700',
+    Airbnb: 'border-pink-200 bg-pink-50 text-pink-700',
+    LinkedIn: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+    Atlassian: 'border-cyan-200 bg-cyan-50 text-cyan-700',
+    Stripe: 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700',
+    Adobe: 'border-red-200 bg-red-50 text-red-700',
   };
 
-  return tones[company] || "border-slate-200 bg-slate-50 text-slate-700";
+  return tones[company] || 'border-slate-200 bg-slate-50 text-slate-700';
 };
 
 const ProctoringAlertStack = ({ alerts }) => {
@@ -106,9 +107,16 @@ const ProctoringAlertStack = ({ alerts }) => {
 };
 
 function Step2Interview({ interviewData, onFinish }) {
-  const { interviewId, questions, userName, mode = "Technical", voicePreference = "female" } = interviewData;
+  const {
+    interviewId,
+    questions: initialQuestions,
+    userName,
+    mode = 'Technical',
+    voicePreference = 'female',
+  } = interviewData;
+  const [questions, setQuestions] = useState(initialQuestions || []);
   const navigate = useNavigate();
-  const isTechnicalMode = mode === "Technical";
+  const isTechnicalMode = mode === 'Technical';
   const [isIntroPhase, setIsIntroPhase] = useState(true);
   const [isMicOn, setIsMicOn] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -118,92 +126,96 @@ function Step2Interview({ interviewData, onFinish }) {
   const recognitionActiveRef = useRef(false);
   const isMicOnRef = useRef(false);
   const isAIPlayingRef = useRef(false);
-  const lastTranscriptChunkRef = useRef("");
+  const lastTranscriptChunkRef = useRef('');
   const lastTranscriptAtRef = useRef(0);
   const [isAIPlaying, setIsAIPlaying] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [feedback, setFeedback] = useState("");
+  const [feedback, setFeedback] = useState('');
+  const [actionError, setActionError] = useState('');
   const [timeLeft, setTimeLeft] = useState(questions[0]?.timeLimit || 60);
   const [selectedVoice, setSelectedVoice] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [voiceGender, setVoiceGender] = useState(voicePreference);
-  const [subtitle, setSubtitle] = useState("");
+  const [subtitle, setSubtitle] = useState('');
   const videoRef = useRef(null);
-  const [showEditor, setShowEditor] = useState(() => isTechnicalMode ? Boolean(questions[0]?.requiresCode) : false);
+  const [showEditor, setShowEditor] = useState(() =>
+    isTechnicalMode ? Boolean(questions[0]?.requiresCode) : false,
+  );
 
   const candidateVideoRef = useRef(null);
   const workspaceBoundsRef = useRef(null);
   const cameraStreamRef = useRef(null);
   const micStreamRef = useRef(null);
   const detectorRef = useRef(null);
-  const detectorModeRef = useRef("loading");
+  const detectorModeRef = useRef('loading');
   const detectionIntervalRef = useRef(null);
   const detectionBusyRef = useRef(false);
   const warningStateRef = useRef({});
   const alertTimeoutsRef = useRef([]);
 
-  const [cameraPermission, setCameraPermission] = useState("prompt");
-  const [micPermission, setMicPermission] = useState("prompt");
-  const [detectorStatus, setDetectorStatus] = useState("loading");
-  const [detectorMode, setDetectorMode] = useState("loading");
-  const [cameraStatusText, setCameraStatusText] = useState("Starting camera checks...");
+  const [cameraPermission, setCameraPermission] = useState('prompt');
+  const [micPermission, setMicPermission] = useState('prompt');
+  const [detectorStatus, setDetectorStatus] = useState('loading');
+  const [cameraStatusText, setCameraStatusText] = useState('Starting camera checks...');
   const [liveAlerts, setLiveAlerts] = useState([]);
   const [activeWarningTypes, setActiveWarningTypes] = useState([]);
   const [proctoringSummary, setProctoringSummary] = useState(DEFAULT_PROCTORING_SUMMARY);
 
   const [questionStates, setQuestionStates] = useState(
-    questions.map((question) => (isTechnicalMode ? createTechnicalState(question) : { answer: "" }))
+    questions.map((question) =>
+      isTechnicalMode ? createTechnicalState(question) : { answer: '' },
+    ),
   );
 
   const currentQuestion = questions[currentIndex];
   const currentState = useMemo(() => {
     if (!questionStates[currentIndex]) {
-      return isTechnicalMode ? createTechnicalState() : { answer: "" };
+      return isTechnicalMode ? createTechnicalState() : { answer: '' };
     }
     return questionStates[currentIndex];
   }, [questionStates, currentIndex, isTechnicalMode]);
-  const technicalTimerReached = isTechnicalMode && timeLeft === 0 && !feedback;
-  const suggestedMinutes = Math.max(1, Math.round((currentQuestion?.timeLimit || 60) / 60));
   const interviewStyleTags = useMemo(() => {
     if (!currentQuestion?.companyTag || !currentQuestion?.yearTag || !currentQuestion?.roundTag) {
       return [];
     }
 
-    return [{
-      label: `${currentQuestion.companyTag} ${currentQuestion.yearTag} ${currentQuestion.roundTag}`,
-      className: getCompanyTagTone(currentQuestion.companyTag),
-    }];
+    return [
+      {
+        label: `${currentQuestion.companyTag} ${currentQuestion.yearTag} ${currentQuestion.roundTag}`,
+        className: getCompanyTagTone(currentQuestion.companyTag),
+      },
+    ];
   }, [currentQuestion]);
   const feedbackTone = useMemo(() => {
-    const text = (feedback || "").toLowerCase();
-    if (!text) return "neutral";
+    const text = (feedback || '').toLowerCase();
+    if (!text) return 'neutral';
 
     const negativeHints = [
-      "no attempt",
-      "incorrect",
-      "failed",
-      "needs improvement",
-      "missing",
-      "not enough",
-      "did not",
-      "weak",
-      "practice",
-      "research",
+      'no attempt',
+      'incorrect',
+      'failed',
+      'needs improvement',
+      'missing',
+      'not enough',
+      'did not',
+      'weak',
+      'practice',
+      'research',
     ];
     const positiveHints = [
-      "strong",
-      "good",
-      "great",
-      "excellent",
-      "well done",
-      "correct",
-      "solid",
-      "nice work",
+      'strong',
+      'good',
+      'great',
+      'excellent',
+      'well done',
+      'correct',
+      'solid',
+      'nice work',
     ];
 
-    if (negativeHints.some((hint) => text.includes(hint))) return "negative";
-    if (positiveHints.some((hint) => text.includes(hint))) return "positive";
-    return "neutral";
+    if (negativeHints.some((hint) => text.includes(hint))) return 'negative';
+    if (positiveHints.some((hint) => text.includes(hint))) return 'positive';
+    return 'neutral';
   }, [feedback]);
 
   useEffect(() => {
@@ -215,13 +227,13 @@ function Step2Interview({ interviewData, onFinish }) {
   }, [isAIPlaying]);
 
   useEffect(() => {
-    lastTranscriptChunkRef.current = "";
+    lastTranscriptChunkRef.current = '';
     lastTranscriptAtRef.current = 0;
   }, [currentIndex]);
 
   const syncActiveWarningTypes = () => {
     const nextTypes = Object.entries(warningStateRef.current)
-      .filter(([, item]) => item?.status === "active")
+      .filter(([, item]) => item?.status === 'active')
       .map(([type]) => type);
     setActiveWarningTypes(nextTypes);
   };
@@ -231,9 +243,9 @@ function Step2Interview({ interviewData, onFinish }) {
     const alertId = createId();
     const nextAlert = {
       id: alertId,
-      title: override.label || config.label || "Alert",
-      message: override.message || config.description || "Suspicious activity detected.",
-      severity: override.severity || config.severity || "medium",
+      title: override.label || config.label || 'Alert',
+      message: override.message || config.description || 'Suspicious activity detected.',
+      severity: override.severity || config.severity || 'medium',
     };
 
     setLiveAlerts((prev) => [nextAlert, ...prev].slice(0, 4));
@@ -253,14 +265,14 @@ function Step2Interview({ interviewData, onFinish }) {
           interviewId,
           ...payload,
         },
-        { withCredentials: true }
+        { withCredentials: true },
       );
 
       if (result.data) {
         setProctoringSummary((prev) => ({ ...prev, ...result.data }));
       }
     } catch (error) {
-      console.log("failed to sync proctoring event", error);
+      console.log('failed to sync proctoring event', error);
     }
   };
 
@@ -269,7 +281,7 @@ function Step2Interview({ interviewData, onFinish }) {
     if (!config) return;
 
     const existing = warningStateRef.current[type];
-    if (existing?.status === "active") {
+    if (existing?.status === 'active') {
       return;
     }
 
@@ -279,7 +291,7 @@ function Step2Interview({ interviewData, onFinish }) {
 
     warningStateRef.current[type] = {
       eventId,
-      status: "active",
+      status: 'active',
       startedAt,
       openedAtMs: Date.now(),
       meta: extra,
@@ -293,7 +305,7 @@ function Step2Interview({ interviewData, onFinish }) {
       label: config.label,
       message,
       severity: config.severity,
-      status: "active",
+      status: 'active',
       startedAt,
       confidence: extra.confidence || 0,
       meta: extra,
@@ -302,7 +314,7 @@ function Step2Interview({ interviewData, onFinish }) {
 
   const resolveWarning = async (type, extra = {}) => {
     const warning = warningStateRef.current[type];
-    if (!warning || warning.status !== "active") {
+    if (!warning || warning.status !== 'active') {
       if (warning) {
         warningStateRef.current[type] = {
           ...warning,
@@ -319,7 +331,7 @@ function Step2Interview({ interviewData, onFinish }) {
 
     warningStateRef.current[type] = {
       ...warning,
-      status: "resolved",
+      status: 'resolved',
       pendingSince: null,
     };
     syncActiveWarningTypes();
@@ -329,8 +341,8 @@ function Step2Interview({ interviewData, onFinish }) {
       type,
       label: config?.label || type,
       message,
-      severity: config?.severity || "medium",
-      status: "resolved",
+      severity: config?.severity || 'medium',
+      status: 'resolved',
       startedAt: warning.startedAt,
       endedAt,
       durationMs,
@@ -360,7 +372,7 @@ function Step2Interview({ interviewData, onFinish }) {
       return;
     }
 
-    if (existing?.status === "active") {
+    if (existing?.status === 'active') {
       resolveWarning(type, extra);
       return;
     }
@@ -376,7 +388,7 @@ function Step2Interview({ interviewData, onFinish }) {
 
   const flushActiveWarnings = async () => {
     const activeTypes = Object.entries(warningStateRef.current)
-      .filter(([, item]) => item?.status === "active")
+      .filter(([, item]) => item?.status === 'active')
       .map(([type]) => type);
 
     await Promise.all(activeTypes.map((type) => resolveWarning(type)));
@@ -386,22 +398,22 @@ function Step2Interview({ interviewData, onFinish }) {
     setQuestionStates((prev) =>
       prev.map((item, index) => {
         if (index !== currentIndex) return item;
-        const updates = typeof updater === "function" ? updater(item) : updater;
+        const updates = typeof updater === 'function' ? updater(item) : updater;
         return { ...item, ...updates };
-      })
+      }),
     );
   };
 
   useEffect(() => {
-    const preferredGender = voicePreference === "male" ? "male" : "female";
+    const preferredGender = voicePreference === 'male' ? 'male' : 'female';
 
     const matchesGender = (voice, gender) => {
       const name = voice.name.toLowerCase();
-      if (gender === "male") {
-        return name.includes("david") || name.includes("mark") || name.includes("male");
+      if (gender === 'male') {
+        return name.includes('david') || name.includes('mark') || name.includes('male');
       }
 
-      return name.includes("zira") || name.includes("samantha") || name.includes("female");
+      return name.includes('zira') || name.includes('samantha') || name.includes('female');
     };
 
     const loadVoices = () => {
@@ -409,11 +421,15 @@ function Step2Interview({ interviewData, onFinish }) {
       if (!voices.length) return;
 
       const preferredVoice = voices.find((voice) => matchesGender(voice, preferredGender));
-      const fallbackVoice = voices.find((voice) => matchesGender(voice, preferredGender === "male" ? "female" : "male"));
+      const fallbackVoice = voices.find((voice) =>
+        matchesGender(voice, preferredGender === 'male' ? 'female' : 'male'),
+      );
       const nextVoice = preferredVoice || fallbackVoice || voices[0];
 
       setSelectedVoice(nextVoice);
-      setVoiceGender(preferredVoice ? preferredGender : preferredGender === "male" ? "female" : "male");
+      setVoiceGender(
+        preferredVoice ? preferredGender : preferredGender === 'male' ? 'female' : 'male',
+      );
     };
 
     loadVoices();
@@ -429,13 +445,16 @@ function Step2Interview({ interviewData, onFinish }) {
 
     const initializeDetector = async () => {
       try {
-        const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm");
+        const vision = await FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm',
+        );
         const detector = await FaceLandmarker.createFromOptions(vision, {
           baseOptions: {
-            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task",
-            delegate: "GPU",
+            modelAssetPath:
+              'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task',
+            delegate: 'GPU',
           },
-          runningMode: "VIDEO",
+          runningMode: 'VIDEO',
           numFaces: 3,
           minFaceDetectionConfidence: 0.55,
           minFacePresenceConfidence: 0.55,
@@ -448,26 +467,23 @@ function Step2Interview({ interviewData, onFinish }) {
         }
 
         detectorRef.current = detector;
-        detectorModeRef.current = "mediapipe";
-        setDetectorMode("mediapipe");
-        setDetectorStatus("ready");
+        detectorModeRef.current = 'mediapipe';
+        setDetectorStatus('ready');
       } catch (error) {
-        console.log("mediapipe detector unavailable", error);
+        console.log('mediapipe detector unavailable', error);
 
-        if ("FaceDetector" in window) {
+        if ('FaceDetector' in window) {
           detectorRef.current = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 3 });
-          detectorModeRef.current = "native";
-          setDetectorMode("native");
-          setDetectorStatus("limited");
-          showLiveAlert("detector_offline");
+          detectorModeRef.current = 'native';
+          setDetectorStatus('limited');
+          showLiveAlert('detector_offline');
           return;
         }
 
         detectorRef.current = null;
-        detectorModeRef.current = "offline";
-        setDetectorMode("offline");
-        setDetectorStatus("offline");
-        showLiveAlert("detector_offline");
+        detectorModeRef.current = 'offline';
+        setDetectorStatus('offline');
+        showLiveAlert('detector_offline');
       }
     };
 
@@ -485,16 +501,16 @@ function Step2Interview({ interviewData, onFinish }) {
 
     const initializeCamera = async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraPermission("blocked");
-        setCameraStatusText("Camera access is not available in this browser.");
-        openWarning("camera_blocked", { confidence: 1 });
+        setCameraPermission('blocked');
+        setCameraStatusText('Camera access is not available in this browser.');
+        openWarning('camera_blocked', { confidence: 1 });
         return;
       }
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: "user",
+            facingMode: 'user',
             width: { ideal: 640 },
             height: { ideal: 360 },
           },
@@ -509,16 +525,16 @@ function Step2Interview({ interviewData, onFinish }) {
         cameraStreamRef.current = stream;
         if (candidateVideoRef.current) {
           candidateVideoRef.current.srcObject = stream;
-          candidateVideoRef.current.play().catch(() => { });
+          candidateVideoRef.current.play().catch(() => {});
         }
 
-        setCameraPermission("granted");
-        setCameraStatusText("Camera live. Monitoring face visibility and attention.");
+        setCameraPermission('granted');
+        setCameraStatusText('Camera live. Monitoring face visibility and attention.');
       } catch (error) {
-        console.log("camera permission denied", error);
-        setCameraPermission("blocked");
-        setCameraStatusText("Camera permission is blocked. Real-time proctoring is limited.");
-        openWarning("camera_blocked", { confidence: 1 });
+        console.log('camera permission denied', error);
+        setCameraPermission('blocked');
+        setCameraStatusText('Camera permission is blocked. Real-time proctoring is limited.');
+        openWarning('camera_blocked', { confidence: 1 });
       }
     };
 
@@ -554,11 +570,11 @@ function Step2Interview({ interviewData, onFinish }) {
       });
 
       micStreamRef.current = stream;
-      setMicPermission("granted");
+      setMicPermission('granted');
       return true;
     } catch (error) {
-      console.log("microphone permission denied", error);
-      setMicPermission(error?.name === "NotFoundError" ? "unavailable" : "blocked");
+      console.log('microphone permission denied', error);
+      setMicPermission(error?.name === 'NotFoundError' ? 'unavailable' : 'blocked');
       shouldKeepListeningRef.current = false;
       setIsMicOn(false);
       return false;
@@ -603,7 +619,7 @@ function Step2Interview({ interviewData, onFinish }) {
       }
 
       window.speechSynthesis.cancel();
-      const humanText = text.replace(/,/g, ", ... ").replace(/\./g, ". ... ");
+      const humanText = text.replace(/,/g, ', ... ').replace(/\./g, '. ... ');
       const utterance = new SpeechSynthesisUtterance(humanText);
       utterance.voice = selectedVoice;
       utterance.rate = 0.92;
@@ -629,7 +645,7 @@ function Step2Interview({ interviewData, onFinish }) {
           void startMic();
         }
         setTimeout(() => {
-          setSubtitle("");
+          setSubtitle('');
           resolve();
         }, 300);
       };
@@ -643,17 +659,19 @@ function Step2Interview({ interviewData, onFinish }) {
 
     const runIntro = async () => {
       if (isIntroPhase) {
-        await speakText(`Hi ${userName}, it is great to meet you today. I hope you are feeling confident and ready.`);
+        await speakText(
+          `Hi ${userName}, it is great to meet you today. I hope you are feeling confident and ready.`,
+        );
         await speakText(
           isTechnicalMode
-            ? "For technical questions, you can explain your thinking, write code, and run quick checks in the workspace. Let us begin."
-            : "I will ask you a few questions. Just answer naturally, and take your time. Let us begin."
+            ? 'For technical questions, you can explain your thinking, write code, and run quick checks in the workspace. Let us begin.'
+            : 'I will ask you a few questions. Just answer naturally, and take your time. Let us begin.',
         );
         setIsIntroPhase(false);
       } else if (currentQuestion) {
         await new Promise((resolve) => setTimeout(resolve, 800));
         if (currentIndex === questions.length - 1) {
-          await speakText("Alright, this one might be a bit more challenging.");
+          await speakText('Alright, this one might be a bit more challenging.');
         }
         await speakText(currentQuestion.question);
         if (isMicOnRef.current) {
@@ -702,7 +720,7 @@ function Step2Interview({ interviewData, onFinish }) {
 
     setSpeechSupported(true);
     const recognition = new SpeechRecognitionApi();
-    recognition.lang = "en-US";
+    recognition.lang = 'en-US';
     recognition.continuous = true;
     recognition.interimResults = false;
 
@@ -720,7 +738,7 @@ function Step2Interview({ interviewData, onFinish }) {
           continue;
         }
 
-        const transcript = result[0]?.transcript?.replace(/\s+/g, " ").trim();
+        const transcript = result[0]?.transcript?.replace(/\s+/g, ' ').trim();
         if (transcript) {
           finalChunks.push(transcript);
         }
@@ -731,7 +749,7 @@ function Step2Interview({ interviewData, onFinish }) {
       }
 
       updateCurrentState((state) => {
-        let nextAnswer = (state.answer || "").trim();
+        let nextAnswer = (state.answer || '').trim();
 
         finalChunks.forEach((chunk) => {
           const normalizedChunk = chunk.toLowerCase();
@@ -757,16 +775,20 @@ function Step2Interview({ interviewData, onFinish }) {
     };
 
     recognition.onerror = (event) => {
-      console.log("speech recognition error", event?.error);
+      console.log('speech recognition error', event?.error);
       recognitionActiveRef.current = false;
       setIsListening(false);
 
-      if (event?.error === "not-allowed" || event?.error === "service-not-allowed" || event?.error === "audio-capture") {
+      if (
+        event?.error === 'not-allowed' ||
+        event?.error === 'service-not-allowed' ||
+        event?.error === 'audio-capture'
+      ) {
         shouldKeepListeningRef.current = false;
         setIsMicOn(false);
-      } else if (event?.error === "no-speech") {
+      } else if (event?.error === 'no-speech') {
         return;
-      } else if (event?.error === "network") {
+      } else if (event?.error === 'network') {
         return;
       }
     };
@@ -777,7 +799,11 @@ function Step2Interview({ interviewData, onFinish }) {
 
       if (shouldKeepListeningRef.current && !isAIPlayingRef.current) {
         window.setTimeout(() => {
-          if (shouldKeepListeningRef.current && recognitionRef.current && !recognitionActiveRef.current) {
+          if (
+            shouldKeepListeningRef.current &&
+            recognitionRef.current &&
+            !recognitionActiveRef.current
+          ) {
             try {
               recognitionRef.current.start();
             } catch {
@@ -800,26 +826,26 @@ function Step2Interview({ interviewData, onFinish }) {
 
   useEffect(() => {
     const handleVisibilityChange = () => {
-      const hidden = document.visibilityState === "hidden";
-      evaluateWarning("tab_hidden", hidden, {
+      const hidden = document.visibilityState === 'hidden';
+      evaluateWarning('tab_hidden', hidden, {
         confidence: 1,
         visibilityState: document.visibilityState,
       });
     };
 
-    document.addEventListener("visibilitychange", handleVisibilityChange);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
 
   useEffect(() => {
-    if (cameraPermission !== "granted" || !candidateVideoRef.current) {
+    if (cameraPermission !== 'granted' || !candidateVideoRef.current) {
       return;
     }
 
     const runDetection = async () => {
-      if (detectionBusyRef.current || document.visibilityState === "hidden") {
+      if (detectionBusyRef.current || document.visibilityState === 'hidden') {
         return;
       }
 
@@ -827,7 +853,7 @@ function Step2Interview({ interviewData, onFinish }) {
       const mode = detectorModeRef.current;
       const candidateVideo = candidateVideoRef.current;
 
-      if (!candidateVideo || candidateVideo.readyState < 2 || !detector || mode === "offline") {
+      if (!candidateVideo || candidateVideo.readyState < 2 || !detector || mode === 'offline') {
         return;
       }
 
@@ -837,52 +863,52 @@ function Step2Interview({ interviewData, onFinish }) {
         let faceCount = 0;
         let attention = { isLookingAway: false, yaw: 0, pitch: 0 };
 
-        if (mode === "mediapipe") {
+        if (mode === 'mediapipe') {
           const result = detector.detectForVideo(candidateVideo, performance.now());
           const landmarks = result?.faceLandmarks || [];
           faceCount = landmarks.length;
           if (faceCount === 1) {
             attention = estimateAttention(landmarks[0]);
           }
-        } else if (mode === "native") {
+        } else if (mode === 'native') {
           const result = await detector.detect(candidateVideo);
           faceCount = result.length;
         }
 
-        evaluateWarning("no_face", faceCount === 0, {
+        evaluateWarning('no_face', faceCount === 0, {
           confidence: faceCount === 0 ? 1 : 0,
           faceCount,
         });
-        evaluateWarning("multiple_faces", faceCount > 1, {
+        evaluateWarning('multiple_faces', faceCount > 1, {
           confidence: Math.min(1, faceCount / 3),
           faceCount,
         });
 
-        if (mode === "mediapipe" && faceCount === 1) {
-          evaluateWarning("looking_away", attention.isLookingAway, {
+        if (mode === 'mediapipe' && faceCount === 1) {
+          evaluateWarning('looking_away', attention.isLookingAway, {
             confidence: Number(Math.max(attention.yaw, attention.pitch).toFixed(2)),
             faceCount,
             yaw: Number(attention.yaw.toFixed(3)),
             pitch: Number(attention.pitch.toFixed(3)),
           });
         } else {
-          evaluateWarning("looking_away", false);
+          evaluateWarning('looking_away', false);
         }
 
         if (faceCount === 0) {
-          setCameraStatusText("Face not visible. Move back into the frame.");
+          setCameraStatusText('Face not visible. Move back into the frame.');
         } else if (faceCount > 1) {
-          setCameraStatusText("Multiple faces detected. Only one candidate should be visible.");
-        } else if (mode === "mediapipe" && attention.isLookingAway) {
-          setCameraStatusText("Looking away detected. Please focus on the interview screen.");
-        } else if (mode === "native") {
-          setCameraStatusText("Camera live. Face-count checks are running.");
+          setCameraStatusText('Multiple faces detected. Only one candidate should be visible.');
+        } else if (mode === 'mediapipe' && attention.isLookingAway) {
+          setCameraStatusText('Looking away detected. Please focus on the interview screen.');
+        } else if (mode === 'native') {
+          setCameraStatusText('Camera live. Face-count checks are running.');
         } else {
-          setCameraStatusText("Camera live. Face and attention checks are active.");
+          setCameraStatusText('Camera live. Face and attention checks are active.');
         }
       } catch (error) {
-        console.log("face detection error", error);
-        setCameraStatusText("Face checks paused. Tab monitoring is still active.");
+        console.log('face detection error', error);
+        setCameraStatusText('Face checks paused. Tab monitoring is still active.');
       } finally {
         detectionBusyRef.current = false;
       }
@@ -911,15 +937,15 @@ function Step2Interview({ interviewData, onFinish }) {
     updateCurrentState((state) => ({
       language,
       code: state.languageDrafts?.[language] || getQuestionStarterCode(currentQuestion, language),
-      output: "",
-      runStatus: "idle",
+      output: '',
+      runStatus: 'idle',
     }));
   };
 
   const handleCodeChange = (code) => {
     updateCurrentState((state) => ({
       code,
-      runStatus: state.code === code ? state.runStatus : "idle",
+      runStatus: state.code === code ? state.runStatus : 'idle',
       languageDrafts: {
         ...(state.languageDrafts || {}),
         [state.language]: code,
@@ -933,8 +959,8 @@ function Step2Interview({ interviewData, onFinish }) {
 
       return {
         code: nextTemplate,
-        output: "",
-        runStatus: "idle",
+        output: '',
+        runStatus: 'idle',
         languageDrafts: {
           ...(state.languageDrafts || {}),
           [state.language]: nextTemplate,
@@ -949,7 +975,7 @@ function Step2Interview({ interviewData, onFinish }) {
     updateCurrentState({
       isRunning: true,
       showOutput: true,
-      output: "Running your latest code...",
+      output: 'Running your latest code...',
     });
 
     try {
@@ -959,21 +985,21 @@ function Step2Interview({ interviewData, onFinish }) {
           language: currentState.language,
           code: currentState.code,
         },
-        { withCredentials: true }
+        { withCredentials: true },
       );
 
       updateCurrentState({
         isRunning: false,
-        output: result.data.output || "Program finished with no output.",
+        output: result.data.output || 'Program finished with no output.',
         showOutput: true,
-        runStatus: result.data.status || (result.data.ok ? "success" : "error"),
+        runStatus: result.data.status || (result.data.ok ? 'success' : 'error'),
       });
     } catch (error) {
       updateCurrentState({
         isRunning: false,
-        output: error?.response?.data?.message || "Quick run failed. Please try again.",
+        output: error?.response?.data?.message || 'Quick run failed. Please try again.',
         showOutput: true,
-        runStatus: "error",
+        runStatus: 'error',
       });
     }
   };
@@ -981,47 +1007,74 @@ function Step2Interview({ interviewData, onFinish }) {
   const submitAnswer = async () => {
     if (isSubmitting) return;
     stopMic();
+    setActionError('');
     setIsSubmitting(true);
 
     try {
       const result = await axios.post(
-        ServerUrl + "/api/interview/submit-answer",
+        ServerUrl + '/api/interview/submit-answer',
         {
           interviewId,
           questionIndex: currentIndex,
-          answer: currentState.answer || "",
-          explanation: currentState.answer || "",
-          code: isTechnicalMode ? currentState.code || "" : "",
-          language: isTechnicalMode ? currentState.language || "javascript" : "javascript",
+          answer: currentState.answer || '',
+          explanation: currentState.answer || '',
+          code: isTechnicalMode ? currentState.code || '' : '',
+          language: isTechnicalMode ? currentState.language || 'javascript' : 'javascript',
           timeTaken: currentQuestion.timeLimit - timeLeft,
         },
-        { withCredentials: true }
+        { withCredentials: true },
       );
 
       setFeedback(result.data.feedback);
+      if (result.data.nextQuestion) {
+        setQuestions((previous) =>
+          previous.map((question, index) =>
+            index === currentIndex + 1 ? { ...question, ...result.data.nextQuestion } : question,
+          ),
+        );
+        setQuestionStates((previous) =>
+          previous.map((state, index) =>
+            index === currentIndex + 1
+              ? isTechnicalMode
+                ? createTechnicalState({ ...questions[index], ...result.data.nextQuestion })
+                : { answer: '' }
+              : state,
+          ),
+        );
+      }
       speakText(result.data.feedback);
     } catch (error) {
-      console.log(error);
+      setActionError(
+        error?.response?.data?.message ||
+          'Answer evaluation failed. Check your connection and retry.',
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const finishInterview = async () => {
+    setActionError('');
     stopMic();
     setIsMicOn(false);
     await flushActiveWarnings();
 
     try {
-      const result = await axios.post(ServerUrl + "/api/interview/finish", { interviewId }, { withCredentials: true });
+      const result = await axios.post(
+        ServerUrl + '/api/interview/finish',
+        { interviewId },
+        { withCredentials: true },
+      );
       onFinish(result.data);
     } catch (error) {
-      console.log(error);
+      setActionError(
+        error?.response?.data?.message || 'Could not finish the interview. Please retry.',
+      );
     }
   };
 
   const handleQuitInterview = async () => {
-    const shouldQuit = window.confirm("Quit this interview and return home?");
+    const shouldQuit = window.confirm('Quit this interview and return home?');
     if (!shouldQuit) {
       return;
     }
@@ -1030,17 +1083,17 @@ function Step2Interview({ interviewData, onFinish }) {
     setIsMicOn(false);
     await flushActiveWarnings();
     window.speechSynthesis.cancel();
-    navigate("/");
+    navigate('/');
   };
 
   const handleNext = async () => {
-    setFeedback("");
+    setFeedback('');
     if (currentIndex + 1 >= questions.length) {
       finishInterview();
       return;
     }
 
-    await speakText("Alright, let us move to the next question.");
+    await speakText('Alright, let us move to the next question.');
     setCurrentIndex(currentIndex + 1);
     setTimeout(() => {
       if (isMicOn) {
@@ -1078,11 +1131,11 @@ function Step2Interview({ interviewData, onFinish }) {
     return {
       type,
       label: config?.label || type,
-      severity: config?.severity || "medium",
+      severity: config?.severity || 'medium',
     };
   });
 
-  const videoSource = voiceGender === "male" ? maleVideo : femaleVideo;
+  const videoSource = voiceGender === 'male' ? maleVideo : femaleVideo;
 
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,_#f8fafc,_#f1f5f9)] p-4 dark:bg-[linear-gradient(180deg,_#020617,_#0f172a)] sm:p-6">
@@ -1092,7 +1145,9 @@ function Step2Interview({ interviewData, onFinish }) {
         <div className="border-b border-slate-200 bg-white/90 px-5 py-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 sm:px-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h2 className="text-2xl font-bold text-slate-950 dark:text-slate-50 sm:text-3xl">InterVue Session</h2>
+              <h2 className="text-2xl font-bold text-slate-950 dark:text-slate-50 sm:text-3xl">
+                InterVue Session
+              </h2>
             </div>
 
             <div className="flex items-center gap-3 flex-wrap">
@@ -1101,7 +1156,9 @@ function Step2Interview({ interviewData, onFinish }) {
               </div>
               <div className="inline-flex min-h-[48px] items-center gap-3 rounded-full bg-slate-100 px-5 py-2 text-base font-semibold leading-none text-slate-700 dark:bg-slate-800 dark:text-slate-100">
                 <FaUserShield className="shrink-0 text-[1.1rem] text-slate-500 dark:text-slate-300" />
-                <span className="inline-flex items-center leading-none">Risk {proctoringSummary.riskScore}/100</span>
+                <span className="inline-flex items-center leading-none">
+                  Risk {proctoringSummary.riskScore}/100
+                </span>
               </div>
               <button
                 type="button"
@@ -1121,14 +1178,22 @@ function Step2Interview({ interviewData, onFinish }) {
                   disabled={currentQuestion?.requiresCode}
                   className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
                 >
-                  {showEditor ? <FaRegEyeSlash size={14} /> : <FaRegEye size={14} />} {currentQuestion?.requiresCode ? "Workspace Required" : showEditor ? "Hide Editor" : "Open Workspace"}
+                  {showEditor ? <FaRegEyeSlash size={14} /> : <FaRegEye size={14} />}{' '}
+                  {currentQuestion?.requiresCode
+                    ? 'Workspace Required'
+                    : showEditor
+                      ? 'Hide Editor'
+                      : 'Open Workspace'}
                 </button>
               )}
             </div>
           </div>
         </div>
 
-        <div ref={workspaceBoundsRef} className="relative flex flex-1 flex-col bg-[linear-gradient(180deg,_#ffffff,_#f8fafc)] dark:bg-[linear-gradient(180deg,_#020617,_#0f172a)]">
+        <div
+          ref={workspaceBoundsRef}
+          className="relative flex flex-1 flex-col bg-[linear-gradient(180deg,_#ffffff,_#f8fafc)] dark:bg-[linear-gradient(180deg,_#020617,_#0f172a)]"
+        >
           <div className="grid flex-1 justify-center gap-6 p-5 sm:p-6 xl:grid-cols-[560px_minmax(0,760px)]">
             <div className="flex min-h-0 flex-col gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
@@ -1136,7 +1201,7 @@ function Step2Interview({ interviewData, onFinish }) {
                   <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
                     <div className="text-sm font-semibold text-slate-100">Interviewer</div>
                     <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300">
-                      {voiceGender === "male" ? "Male voice" : "Female voice"}
+                      {voiceGender === 'male' ? 'Male voice' : 'Female voice'}
                     </span>
                   </div>
                   <video
@@ -1156,9 +1221,14 @@ function Step2Interview({ interviewData, onFinish }) {
                       <FaVideo size={14} />
                       Camera
                     </div>
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${cameraPermission === "granted" ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"
-                      }`}>
-                      {cameraPermission === "granted" ? "Live" : "Blocked"}
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        cameraPermission === 'granted'
+                          ? 'bg-emerald-500/15 text-emerald-300'
+                          : 'bg-rose-500/15 text-rose-300'
+                      }`}
+                    >
+                      {cameraPermission === 'granted' ? 'Live' : 'Blocked'}
                     </span>
                   </div>
                   <div className="relative aspect-video bg-slate-900">
@@ -1179,21 +1249,33 @@ function Step2Interview({ interviewData, onFinish }) {
               <div className="flex min-h-[460px] flex-1 flex-col rounded-[24px] border border-slate-200 bg-white p-7 shadow-sm dark:border-slate-800 dark:bg-slate-900/88">
                 <div className="flex items-start justify-between gap-6 flex-wrap">
                   <div className="max-w-[32rem]">
-                    <p className="text-xs uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500">Question {currentIndex + 1} of {questions.length}</p>
-                    <div className="mt-3 text-[1.2rem] font-semibold leading-relaxed text-slate-900 dark:text-slate-50 sm:text-[1.35rem]">{currentQuestion?.question}</div>
+                    <p className="text-xs uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500">
+                      Question {currentIndex + 1} of {questions.length}
+                    </p>
+                    <div className="mt-3 text-[1.2rem] font-semibold leading-relaxed text-slate-900 dark:text-slate-50 sm:text-[1.35rem]">
+                      {currentQuestion?.question}
+                    </div>
                   </div>
                   <div className="grid min-w-[320px] grid-cols-2 gap-4">
                     <div className="flex min-h-[170px] flex-col justify-between rounded-[28px] bg-[linear-gradient(180deg,_#f8fafc,_#eef4ff)] px-5 py-5 text-center shadow-sm dark:bg-[linear-gradient(180deg,_#111827,_#0f172a)]">
-                      <div className="text-sm font-medium text-slate-400 dark:text-slate-500">Time</div>
+                      <div className="text-sm font-medium text-slate-400 dark:text-slate-500">
+                        Time
+                      </div>
                       <div className="mt-3 flex flex-1 items-center justify-center">
                         <Timer timeLeft={timeLeft} totalTime={currentQuestion?.timeLimit} />
                       </div>
                     </div>
                     <div className="flex min-h-[170px] flex-col justify-between rounded-[28px] bg-[linear-gradient(180deg,_#f8fafc,_#eef4ff)] px-5 py-5 text-center shadow-sm dark:bg-[linear-gradient(180deg,_#111827,_#0f172a)]">
-                      <div className="text-sm font-medium text-slate-400 dark:text-slate-500">Progress</div>
+                      <div className="text-sm font-medium text-slate-400 dark:text-slate-500">
+                        Progress
+                      </div>
                       <div className="flex flex-1 flex-col items-center justify-center">
-                        <div className="text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50">{currentIndex + 1}/{questions.length}</div>
-                        <div className="mt-2 text-sm font-medium uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">{currentQuestion?.difficulty}</div>
+                        <div className="text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                          {currentIndex + 1}/{questions.length}
+                        </div>
+                        <div className="mt-2 text-sm font-medium uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">
+                          {currentQuestion?.difficulty}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1217,7 +1299,6 @@ function Step2Interview({ interviewData, onFinish }) {
                     ))}
                   </div>
                 )}
-
               </div>
             </div>
 
@@ -1234,18 +1315,22 @@ function Step2Interview({ interviewData, onFinish }) {
                     onLanguageChange={handleLanguageChange}
                     onCodeChange={handleCodeChange}
                     onRunCode={runCode}
-                    onToggleOutput={() => updateCurrentState({ showOutput: !currentState.showOutput })}
+                    onToggleOutput={() =>
+                      updateCurrentState({ showOutput: !currentState.showOutput })
+                    }
                     onResetTemplate={handleResetTemplate}
                   />
                 </div>
               ) : (
                 <div className="flex h-full min-h-[460px] items-center justify-center rounded-[28px] border border-dashed border-slate-300 bg-slate-50 p-8 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900">
                   <div>
-                    <p className="text-lg font-semibold text-slate-800 dark:text-slate-50">Workspace Hidden</p>
+                    <p className="text-lg font-semibold text-slate-800 dark:text-slate-50">
+                      Workspace Hidden
+                    </p>
                     <p className="mt-2 text-sm text-slate-500 dark:text-slate-300">
                       {isTechnicalMode
-                        ? "Open the workspace to write or run code for this question."
-                        : "This round does not need the coding workspace."}
+                        ? 'Open the workspace to write or run code for this question.'
+                        : 'This round does not need the coding workspace.'}
                     </p>
                   </div>
                 </div>
@@ -1257,8 +1342,12 @@ function Step2Interview({ interviewData, onFinish }) {
             <div className="overflow-hidden rounded-[24px] border border-slate-200 bg-slate-950 shadow-sm dark:border-slate-800">
               <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.24em] text-emerald-300/80">User response transcription</p>
-                  <p className="mt-1 text-sm text-slate-400">Live transcript only. This panel is non-editable.</p>
+                  <p className="text-xs uppercase tracking-[0.24em] text-emerald-300/80">
+                    User response transcription
+                  </p>
+                  <p className="mt-1 text-sm text-slate-400">
+                    Live transcript only. This panel is non-editable.
+                  </p>
                 </div>
                 {activeWarningBadges.length ? (
                   <div className="flex flex-wrap justify-end gap-2">
@@ -1277,9 +1366,9 @@ function Step2Interview({ interviewData, onFinish }) {
                   </div>
                 ) : (
                   <p className="text-sm text-slate-400">
-                    {detectorStatus === "ready"
-                      ? "No active proctoring alerts."
-                      : "Fallback monitoring is active while the detector initializes."}
+                    {detectorStatus === 'ready'
+                      ? 'No active proctoring alerts.'
+                      : 'Fallback monitoring is active while the detector initializes.'}
                   </p>
                 )}
               </div>
@@ -1289,14 +1378,22 @@ function Step2Interview({ interviewData, onFinish }) {
                 ) : (
                   <p className="text-slate-400">
                     {isMicOn
-                      ? "Turn on your mic and start answering. Your transcript will appear here automatically."
-                      : "Transcript will appear here once the microphone is active and speech is detected."}
+                      ? 'Turn on your mic and start answering. Your transcript will appear here automatically.'
+                      : 'Transcript will appear here once the microphone is active and speech is detected.'}
                   </p>
                 )}
               </div>
             </div>
 
             <div className="mt-4">
+              {actionError && (
+                <p
+                  role="alert"
+                  className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
+                >
+                  {actionError}
+                </p>
+              )}
               {!feedback ? (
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                   <motion.button
@@ -1305,7 +1402,7 @@ function Step2Interview({ interviewData, onFinish }) {
                     className="flex items-center justify-center gap-3 rounded-2xl bg-slate-950 px-5 py-4 font-semibold text-white shadow-lg transition hover:bg-slate-800 lg:min-w-[220px]"
                   >
                     {isMicOn ? <FaMicrophone size={18} /> : <FaMicrophoneSlash size={18} />}
-                    {isMicOn ? "Mute Mic" : "Unmute Mic"}
+                    {isMicOn ? 'Mute Mic' : 'Unmute Mic'}
                   </motion.button>
 
                   <motion.button
@@ -1314,47 +1411,58 @@ function Step2Interview({ interviewData, onFinish }) {
                     whileTap={{ scale: 0.96 }}
                     className="rounded-2xl bg-emerald-600 px-5 py-4 font-semibold text-white shadow-lg transition hover:bg-emerald-500 disabled:bg-gray-500 dark:disabled:bg-slate-700 lg:min-w-[240px]"
                   >
-                    {isSubmitting ? "Submitting..." : isTechnicalMode ? "Submit Work" : "Submit Answer"}
+                    {isSubmitting
+                      ? 'Submitting...'
+                      : isTechnicalMode
+                        ? 'Submit Work'
+                        : 'Submit Answer'}
                   </motion.button>
 
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 lg:flex-1">
                     {!speechSupported
-                      ? "Speech recognition is not supported in this browser. Use Chrome for live transcription."
-                      : `${cameraStatusText} ${!isMicOn
-                        ? micPermission === "unavailable"
-                          ? "No microphone device was found."
-                          : micPermission === "blocked"
-                            ? "Microphone permission was blocked."
-                            : "Mic is muted."
-                        : micPermission === "prompt"
-                          ? "Waiting to request microphone permission."
-                          : micPermission === "unavailable"
-                            ? "No microphone device was found."
-                            : micPermission === "blocked"
-                              ? "Microphone permission was blocked."
-                              : isListening
-                                ? "Mic is listening."
-                                : "Mic is reconnecting..."
-                      }`}
+                      ? 'Speech recognition is not supported in this browser. Use Chrome for live transcription.'
+                      : `${cameraStatusText} ${
+                          !isMicOn
+                            ? micPermission === 'unavailable'
+                              ? 'No microphone device was found.'
+                              : micPermission === 'blocked'
+                                ? 'Microphone permission was blocked.'
+                                : 'Mic is muted.'
+                            : micPermission === 'prompt'
+                              ? 'Waiting to request microphone permission.'
+                              : micPermission === 'unavailable'
+                                ? 'No microphone device was found.'
+                                : micPermission === 'blocked'
+                                  ? 'Microphone permission was blocked.'
+                                  : isListening
+                                    ? 'Mic is listening.'
+                                    : 'Mic is reconnecting...'
+                        }`}
                   </div>
                 </div>
               ) : (
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className={`rounded-2xl p-5 shadow-sm ${feedbackTone === "negative"
-                      ? "border border-rose-200 bg-rose-50"
-                      : feedbackTone === "positive"
-                        ? "border border-emerald-200 bg-emerald-50"
-                        : "border border-amber-200 bg-amber-50"
-                    }`}
+                  className={`rounded-2xl p-5 shadow-sm ${
+                    feedbackTone === 'negative'
+                      ? 'border border-rose-200 bg-rose-50'
+                      : feedbackTone === 'positive'
+                        ? 'border border-emerald-200 bg-emerald-50'
+                        : 'border border-amber-200 bg-amber-50'
+                  }`}
                 >
-                  <p className={`mb-4 font-medium ${feedbackTone === "negative"
-                      ? "text-rose-700"
-                      : feedbackTone === "positive"
-                        ? "text-emerald-700"
-                        : "text-amber-700"
-                    }`}>{feedback}</p>
+                  <p
+                    className={`mb-4 font-medium ${
+                      feedbackTone === 'negative'
+                        ? 'text-rose-700'
+                        : feedbackTone === 'positive'
+                          ? 'text-emerald-700'
+                          : 'text-amber-700'
+                    }`}
+                  >
+                    {feedback}
+                  </p>
                   <button
                     onClick={handleNext}
                     className="flex w-full items-center justify-center gap-1 rounded-xl bg-slate-950 py-3 text-white transition hover:bg-slate-800"
